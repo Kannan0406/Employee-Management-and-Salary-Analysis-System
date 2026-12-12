@@ -1,6 +1,6 @@
 # Employee Management and Salary Analysis System
 
-A full-stack portfolio project that manages employees, departments, attendance and salary history, then answers salary questions with real SQL. Built with **Python Flask**, **MySQL 8.0**, **Bootstrap 5** and **Chart.js**.
+A full-stack web application for employee records, departments, attendance and salary history. It provides a centralized platform to add, update, delete, search and manage employee information, and uses real SQL for salary analysis. Built with **Python Flask**, **MySQL 8.0**, **Bootstrap 5** and **Chart.js**.
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
