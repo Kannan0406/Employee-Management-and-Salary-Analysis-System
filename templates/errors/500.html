@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Server or database error{% endblock %}
+{% block content %}
+<div class="error-wrap">
+  <div>
+    <div class="error-code">500</div>
+    <h1>The database request failed</h1>
+    <p>The app is running, but MySQL did not complete the request. Check that the server is running and that your .env values are correct.</p>
+    {% if error %}
+    <div class="error-help">
+      <strong>Details:</strong>
+      <div class="mt-1 text-muted">{{ error }}</div>
+    </div>
+    {% endif %}
+    <div class="error-help">
+      <strong>Setup checklist</strong>
+      <ol class="mb-0 mt-2">
+        <li>Start the MySQL server (Windows service <code>MySQL80</code>).</li>
+        <li>Copy <code>.env.example</code> to <code>.env</code> and set the real password.</li>
+        <li>Run <code>python init_db.py</code> to create the schema and sample data.</li>
+        <li>Reload this page.</li>
+      </ol>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}"><i class="bi bi-arrow-clockwise"></i> Try again</a>
+  </div>
+</div>
+{% endblock %}

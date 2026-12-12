@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Highest, average and department-wise salary insight{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h2>Salary analysis</h2>
+    <p>Answers built from aggregates, subqueries, CTEs and window functions.</p>
+  </div>
+  <div class="section-actions">
+    <a class="btn btn-outline-secondary" href="{{ url_for('report_download', report_name='departments') }}"><i class="bi bi-download"></i> Department CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('sql_library') }}"><i class="bi bi-code-square"></i> View SQL</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-icon cyan"><i class="bi bi-calculator-fill"></i></span>
+    <div><p class="stat-label">Average salary</p><h3>{{ stats.average_salary | inr }}</h3><span class="stat-foot">All {{ stats.employee_count }} employees</span></div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon violet"><i class="bi bi-trophy-fill"></i></span>
+    <div><p class="stat-label">Highest salary</p><h3>{{ stats.highest_salary | inr }}</h3><span class="stat-foot">{{ highest.first_name }} {{ highest.last_name }}</span></div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon blue"><i class="bi bi-2-circle-fill"></i></span>
+    <div><p class="stat-label">Second highest</p><h3>{{ second.salary | inr }}</h3><span class="stat-foot">Distinct salary</span></div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon indigo"><i class="bi bi-3-circle-fill"></i></span>
+    <div><p class="stat-label">Third highest</p><h3>{{ third.salary | inr }}</h3><span class="stat-foot">Distinct salary</span></div>
+  </div>
+  <div class="stat-card highlight">
+    <span class="stat-icon white"><i class="bi bi-wallet2"></i></span>
+    <div><p class="stat-label">Monthly payroll</p><h3>{{ stats.total_payroll | inr }}</h3><span class="stat-foot">Excludes inactive staff</span></div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Average salary by department</h3><p>Grouped and sorted with SQL</p></div>
+        <span class="panel-badge">GROUP BY</span>
+      </div>
+      <div class="chart-wrap chart-md"><canvas id="deptAvgChart" aria-label="Average salary by department chart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Salary bands</h3><p>Employee count with CASE</p></div>
+        <span class="panel-badge">CASE</span>
+      </div>
+      <div class="chart-wrap chart-md"><canvas id="salaryBandChart" aria-label="Salary band chart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-xl-7">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Top five earners</h3><p>ORDER BY salary DESC LIMIT 5</p></div>
+        <span class="panel-badge">LIMIT</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-clean align-middle">
+          <thead><tr><th>#</th><th>Employee</th><th>Department</th><th>Designation</th><th class="text-end">Salary</th></tr></thead>
+          <tbody>
+            {% for person in top_five %}
+            <tr>
+              <td><span class="query-number">{{ loop.index }}</span></td>
+              <td><strong>{{ person.first_name }} {{ person.last_name }}</strong></td>
+              <td class="text-muted">{{ person.department_name }}</td>
+              <td class="text-muted">{{ person.designation }}</td>
+              <td class="text-end salary">{{ person.salary | inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>Highest paid in each department</h3><p>Correlated subquery result</p></div>
+        <span class="panel-badge">SUBQUERY</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-clean align-middle">
+          <thead><tr><th>Department</th><th>Employee</th><th class="text-end">Salary</th></tr></thead>
+          <tbody>
+            {% for person in highest_per_department %}
+            <tr>
+              <td><span class="soft-badge">{{ person.department_name }}</span></td>
+              <td><strong>{{ person.first_name }} {{ person.last_name }}</strong></td>
+              <td class="text-end salary">{{ person.salary | inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-xl-6">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Department payroll</h3><p>Salary expenditure and headcount</p></div>
+        <span class="panel-badge">SUM</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-clean align-middle">
+          <thead><tr><th>Department</th><th class="text-center">Employees</th><th class="text-end">Average</th><th class="text-end">Total</th></tr></thead>
+          <tbody>
+            {% for dept in department_salaries %}
+            <tr>
+              <td><strong>{{ dept.department_name }}</strong></td>
+              <td class="text-center">{{ dept.employee_count }}</td>
+              <td class="text-end">{{ dept.average_salary | inr }}</td>
+              <td class="text-end salary">{{ dept.total_salary | inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr><td>Company</td><td class="text-center">{{ stats.employee_count }}</td><td class="text-end">{{ stats.average_salary | inr }}</td><td class="text-end">{{ stats.total_payroll | inr }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Above average earners</h3><p>Salary greater than the company average</p></div>
+        <span class="panel-badge">NESTED</span>
+      </div>
+      <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+        <table class="table table-clean align-middle">
+          <thead><tr><th>Employee</th><th>Department</th><th>Designation</th><th class="text-end">Salary</th></tr></thead>
+          <tbody>
+            {% for person in above_average %}
+            <tr>
+              <td><strong>{{ person.first_name }} {{ person.last_name }}</strong></td>
+              <td class="text-muted">{{ person.department_name }}</td>
+              <td class="text-muted">{{ person.designation }}</td>
+              <td class="text-end salary">{{ person.salary | inr }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-cell">No employees above the average.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-xl-6">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Salary ranking</h3><p>Window function RANK()</p></div>
+        <span class="panel-badge">WINDOW</span>
+      </div>
+      <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+        <table class="table table-clean align-middle">
+          <thead><tr><th>Rank</th><th>Employee</th><th class="text-end">Salary</th></tr></thead>
+          <tbody>
+            {% for row in ranking %}
+            <tr>
+              <td><span class="query-number">{{ row.salary_rank }}</span></td>
+              <td><strong>{{ row.employee_name }}</strong><small class="d-block text-muted">#{{ row.employee_id }}</small></td>
+              <td class="text-end salary">{{ row.salary | inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Salary changes</h3><p>Recorded automatically by the trigger</p></div>
+        <span class="panel-badge">TRIGGER</span>
+      </div>
+      <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+        <table class="table table-clean align-middle">
+          <thead><tr><th>Employee</th><th>Date</th><th class="text-end">Previous</th><th class="text-end">Updated</th><th class="text-end">Raise</th></tr></thead>
+          <tbody>
+            {% for change in changes %}
+            <tr>
+              <td><strong>{{ change.employee_name }}</strong></td>
+              <td class="text-muted">{{ change.effective_date | nice_date }}</td>
+              <td class="text-end text-muted">{{ change.previous_salary | inr }}</td>
+              <td class="text-end salary">{{ change.updated_salary | inr }}</td>
+              <td class="text-end"><span class="status-badge success">+{{ change.raise_percentage }}%</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="empty-cell">No salary changes recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  new Chart(document.getElementById('deptAvgChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ department_salaries | map(attribute='department_name') | list | tojson }},
+      datasets: [{
+        label: 'Average salary',
+        data: {{ department_salaries | map(attribute='average_salary') | map('float') | list | tojson }},
+        backgroundColor: ['#2563eb', '#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444'],
+        borderRadius: 8,
+        maxBarThickness: 42
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#eef2f7' }, ticks: { callback: (v) => '₹' + (v / 1000) + 'k' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('salaryBandChart'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ bands | map(attribute='salary_band') | list | tojson }},
+      datasets: [{
+        data: {{ bands | map(attribute='employee_count') | list | tojson }},
+        backgroundColor: ['#94a3b8', '#0ea5e9', '#2563eb', '#8b5cf6'],
+        borderWidth: 3,
+        borderColor: '#ffffff',
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } } }
+    }
+  });
+</script>
+{% endblock %}

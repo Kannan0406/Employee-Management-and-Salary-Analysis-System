@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Project design, schema and SQL concepts{% endblock %}
+{% block content %}
+<div class="about-hero">
+  <h2>Employee Management and Salary Analysis System</h2>
+  <p>
+    A portfolio project that manages employees, departments, attendance and salary history,
+    then answers real business questions with SQL. The app is intentionally small: Flask,
+    Bootstrap and MySQL, with no paid services or external AI.
+  </p>
+  <div class="tech-chips">
+    <span>HTML5</span><span>CSS3</span><span>JavaScript</span><span>Bootstrap 5</span>
+    <span>Python Flask</span><span>MySQL 8.0</span><span>Chart.js</span>
+    <span>mysql-connector-python</span><span>MySQL Workbench</span>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Database schema</h3><p>Four related tables in third normal form</p></div>
+        <span class="panel-badge">3NF</span>
+      </div>
+      <div class="table-card-list">
+        {% for name, columns in table_info %}
+        <div class="table-card">
+          <strong><i class="bi bi-table me-1"></i>{{ name }}</strong>
+          {% for column in columns %}<code>{{ column }}</code>{% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="alert alert-info mt-3 mb-0">
+        <i class="bi bi-key-fill me-2"></i>
+        departments 1 — many employees · employees 1 — many attendance · employees 1 — many salary_history.
+        Foreign keys keep the relationships valid. Deleting an employee cascades to attendance and salary history.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div><h3>Project facts</h3><p>What is included</p></div>
+        <i class="bi bi-stars text-muted"></i>
+      </div>
+      <dl class="detail-list">
+        <dt>Employees</dt><dd>54 fictional records across 6 departments</dd>
+        <dt>Attendance</dt><dd>1,620 weekday attendance rows</dd>
+        <dt>Salary history</dt><dd>42 starting records, plus trigger-written changes</dd>
+        <dt>SQL queries</dt><dd>{{ query_count }} documented queries</dd>
+        <dt>Reports</dt><dd>5 downloadable CSV files</dd>
+        <dt>Tests</dt><dd>pytest suite against a separate test database</dd>
+      </dl>
+      <hr>
+      <p class="text-muted small mb-2">
+        The dashboard and analysis pages read the database on every request. There are no hardcoded statistics or fake query results.
+      </p>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('sql_library') }}"><i class="bi bi-code-square"></i> Open SQL library</a>
+    </div>
+  </div>
+</div>
+
+<div class="panel mt-4">
+  <div class="panel-head">
+    <div><h3>SQL concepts demonstrated</h3><p>Where each concept appears in the project</p></div>
+    <span class="panel-badge">{{ concepts | length }} groups</span>
+  </div>
+  {% for concept, location in concepts %}
+  <div class="concept-row">
+    <span class="fw-semibold">{{ concept }}</span>
+    <span>{{ location }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-md-4">
+    <div class="panel h-100">
+      <span class="report-icon"><i class="bi bi-shield-check"></i></span>
+      <h3 class="h6 fw-bold">Security</h3>
+      <p class="text-muted small mb-0">Parameterized queries, strict input checks, credentials in .env, and a query runner that accepts only a fixed query ID.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="panel h-100">
+      <span class="report-icon"><i class="bi bi-lightning-charge"></i></span>
+      <h3 class="h6 fw-bold">Simple stack</h3>
+      <p class="text-muted small mb-0">No JavaScript framework and no ORM. SQL is visible and explainable in an interview.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="panel h-100">
+      <span class="report-icon"><i class="bi bi-journal-text"></i></span>
+      <h3 class="h6 fw-bold">Documentation</h3>
+      <p class="text-muted small mb-0">README, project report, SQL concept guide and 30 interview questions with answers.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

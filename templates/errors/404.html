@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Page not found{% endblock %}
+{% block content %}
+<div class="error-wrap">
+  <div>
+    <div class="error-code">404</div>
+    <h1>This page does not exist</h1>
+    <p>The link may be old, or the address may have a typing error. Use the sidebar to return to a working page.</p>
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}"><i class="bi bi-house-door"></i> Back to dashboard</a>
+  </div>
+</div>
+{% endblock %}

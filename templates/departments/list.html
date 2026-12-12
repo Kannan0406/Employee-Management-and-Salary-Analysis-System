@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Teams, locations and salary expenditure{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h2>Departments</h2>
+    <p>Organise teams and compare their salary costs.</p>
+  </div>
+  <div class="section-actions">
+    <a class="btn btn-primary" href="{{ url_for('department_add') }}"><i class="bi bi-plus-lg"></i> Add department</a>
+  </div>
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat-card">
+    <span class="stat-icon indigo"><i class="bi bi-building"></i></span>
+    <div><p class="stat-label">Departments</p><h3>{{ totals.department_count }}</h3><span class="stat-foot">Company wide</span></div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon blue"><i class="bi bi-people"></i></span>
+    <div><p class="stat-label">Employees placed</p><h3>{{ totals.employee_count }}</h3><span class="stat-foot">Across all teams</span></div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon green"><i class="bi bi-cash-stack"></i></span>
+    <div><p class="stat-label">Total salary cost</p><h3>{{ totals.total_payroll | inr }}</h3><span class="stat-foot">Per month</span></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div><h3>Department directory</h3><p>Employee count and monthly salary totals</p></div>
+    <span class="panel-badge">LEFT JOIN</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean align-middle">
+      <thead>
+        <tr>
+          <th>Department</th>
+          <th>Location</th>
+          <th class="text-center">Employees</th>
+          <th class="text-end">Average salary</th>
+          <th class="text-end">Monthly payroll</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dept in departments %}
+        <tr>
+          <td>
+            <div class="person">
+              <span class="stat-icon indigo" style="width: 34px; height: 34px; font-size: .85rem; border-radius: 9px;"><i class="bi bi-building-fill"></i></span>
+              <div>
+                <strong><a class="text-reset" href="{{ url_for('department_detail', department_id=dept.department_id) }}">{{ dept.department_name }}</a></strong>
+                <small>Department #{{ dept.department_id }}</small>
+              </div>
+            </div>
+          </td>
+          <td class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ dept.location }}</td>
+          <td class="text-center"><span class="soft-badge">{{ dept.employee_count }}</span></td>
+          <td class="text-end">{{ dept.average_salary | inr }}</td>
+          <td class="text-end salary">{{ dept.total_salary | inr }}</td>
+          <td class="text-end">
+            <div class="row-actions">
+              <a class="btn btn-sm btn-icon" href="{{ url_for('department_detail', department_id=dept.department_id) }}" title="View employees"><i class="bi bi-eye"></i></a>
+              <a class="btn btn-sm btn-icon" href="{{ url_for('department_edit', department_id=dept.department_id) }}" title="Edit department"><i class="bi bi-pencil-square"></i></a>
+              <button class="btn btn-sm btn-icon danger js-delete" type="button"
+                      data-bs-toggle="modal" data-bs-target="#deleteDepartmentModal"
+                      data-action="{{ url_for('department_delete', department_id=dept.department_id) }}"
+                      data-name="{{ dept.department_name }}" title="Delete department">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state"><i class="bi bi-building"></i><h4>No departments</h4><p>Add the first department to start.</p><a class="btn btn-primary btn-sm" href="{{ url_for('department_add') }}">Add department</a></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="deleteDepartmentModal" tabindex="-1" aria-labelledby="deleteDepartmentTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <h5 class="modal-title" id="deleteDepartmentTitle">Delete department?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-1">Delete <strong id="deleteName">this department</strong>?</p>
+        <p class="text-muted mb-0">A department with employees cannot be deleted. Move or delete its employees first.</p>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" id="deleteForm" data-loading>
+          <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i> Delete department</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

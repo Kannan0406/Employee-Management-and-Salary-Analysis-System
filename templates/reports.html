@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Download live data as CSV files{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h2>Reports</h2>
+    <p>Every file is generated from a live MySQL query, not from stored sample output.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for report in reports %}
+  <div class="col-md-6 col-xl-4">
+    <div class="report-card">
+      <span class="report-icon">
+        {% if report.key == 'employees' %}<i class="bi bi-people-fill"></i>
+        {% elif report.key == 'departments' %}<i class="bi bi-building-fill"></i>
+        {% elif report.key == 'attendance' %}<i class="bi bi-calendar2-check-fill"></i>
+        {% elif report.key == 'salary-history' %}<i class="bi bi-clock-history"></i>
+        {% else %}<i class="bi bi-wallet2"></i>{% endif %}
+      </span>
+      <h3>{{ report.title }}</h3>
+      <p>
+        {% if report.key == 'employees' %}Full employee directory with department, contact and salary details.
+        {% elif report.key == 'departments' %}Headcount, total salary, average salary and highest salary by department.
+        {% elif report.key == 'attendance' %}All attendance records with employee, date, times and status.
+        {% elif report.key == 'salary-history' %}Each recorded salary change with old salary, new salary and date.
+        {% else %}Monthly salary cost per department, excluding inactive employees from the payroll total.
+        {% endif %}
+      </p>
+      <span class="report-count"><i class="bi bi-table me-1"></i>{{ report.count }} row{{ '' if report.count == 1 else 's' }}</span>
+      <a class="btn btn-primary" href="{{ url_for('report_download', report_name=report.key) }}">
+        <i class="bi bi-file-earmark-arrow-down"></i> Download CSV
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="panel mt-4">
+  <div class="panel-head">
+    <div><h3>About the CSV files</h3><p>Safe, reusable report queries</p></div>
+    <span class="panel-badge">UTF-8</span>
+  </div>
+  <p class="text-muted small mb-0">
+    Files open in Excel and include a UTF-8 marker so the rupee symbol displays correctly. Report names are checked against a fixed list,
+    and each report uses a parameter-free, read-only SELECT query from the server.
+  </p>
+</div>
+{% endblock %}

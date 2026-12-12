@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block page_subtitle %}51 commented queries from the project database{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h2>SQL query library</h2>
+    <p>{{ runnable_count }} read-only queries can run here. Write and DDL examples are shown for learning.</p>
+  </div>
+  <div class="section-actions">
+    <a class="btn btn-outline-secondary" href="{{ url_for('report_download', report_name='employees') }}"><i class="bi bi-download"></i> Sample CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('salary_analysis') }}"><i class="bi bi-graph-up"></i> Salary analysis</a>
+  </div>
+</div>
+
+<div class="library-toolbar">
+  <div class="input-icon">
+    <i class="bi bi-search"></i>
+    <input class="form-control" id="querySearch" type="search" placeholder="Search a query by title, concept or problem…" aria-label="Search queries">
+  </div>
+  <span class="panel-badge" id="queryCount">{{ queries | length }} queries</span>
+</div>
+
+<div class="category-chips mb-4">
+  <button class="chip active" type="button" data-category="All">All</button>
+  {% for category in categories %}
+  <button class="chip" type="button" data-category="{{ category }}">{{ category }}</button>
+  {% endfor %}
+</div>
+
+{% for query in queries %}
+<article class="query-card" data-category="{{ query.category }}"
+         data-search="{{ (query.title ~ ' ' ~ query.concept ~ ' ' ~ query.problem ~ ' ' ~ query.category) | lower }}">
+  <div class="query-head">
+    <div class="query-title">
+      <span class="query-number">{{ query.id }}</span>
+      <div>
+        <h3>{{ query.title }}</h3>
+        <p><span class="concept-tag">{{ query.concept }}</span></p>
+      </div>
+    </div>
+    <div class="query-tools">
+      <button class="btn btn-sm btn-light js-copy-query" type="button" title="Copy SQL">
+        <i class="bi bi-clipboard"></i> Copy
+      </button>
+      {% if query.runnable %}
+      <button class="btn btn-sm btn-primary js-run-query" type="button"
+              data-url="{{ url_for('sql_library_run', query_id=query.id) }}" title="Run this read-only query">
+        <i class="bi bi-play-fill"></i> Run
+      </button>
+      {% else %}
+      <span class="panel-badge align-self-center">Shown only</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <p class="query-problem"><strong>Problem:</strong> {{ query.problem }}</p>
+  <pre class="code-block"><code>{{ query.sql }}</code></pre>
+
+  <div class="query-meta">
+    <div>
+      <h4>Explanation</h4>
+      <p>{{ query.explanation }}</p>
+    </div>
+    <div>
+      <h4>Expected output</h4>
+      <p>{{ query.expected }}</p>
+    </div>
+  </div>
+
+  <div class="query-result"></div>
+</article>
+{% endfor %}
+
+<div class="library-empty" id="libraryEmpty">
+  <i class="bi bi-search"></i>
+  <h4>No queries match your search</h4>
+  <p>Try another word or choose the All category.</p>
+</div>
+
+<div class="panel mt-4">
+  <div class="panel-head">
+    <div><h3>Why only some queries run</h3><p>Safe execution from the browser</p></div>
+    <i class="bi bi-shield-check text-success"></i>
+  </div>
+  <p class="text-muted small mb-0">
+    The run button sends only a query ID. The server looks up a fixed, read-only statement and accepts no SQL from the browser.
+    INSERT, UPDATE, DELETE, ALTER and trigger examples are displayed for learning but are not executable from this page.
+    Every application query uses parameter placeholders to prevent SQL injection.
+  </p>
+</div>
+{% endblock %}

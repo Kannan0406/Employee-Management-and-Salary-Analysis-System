@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Environment and secrets
+.env
+*.local
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Coverage and logs
+.coverage
+htmlcov/
+*.log
+
+# Local database data
+.mysql-data/
+*.sql.gz

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Daily attendance, filters and percentages{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h2>Attendance</h2>
+    <p>Record daily attendance and review history.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>Record attendance</h3><p>One record per employee per day</p></div>
+        <span class="panel-badge">INSERT</span>
+      </div>
+      <form method="post" action="{{ url_for('attendance_record') }}" data-loading>
+        <div class="mb-3">
+          <label class="form-label" for="employee_id">Employee</label>
+          <select class="form-select" id="employee_id" name="employee_id" required>
+            <option value="">Choose an employee…</option>
+            {% for employee in employees %}
+            <option value="{{ employee.employee_id }}">{{ employee.first_name }} {{ employee.last_name }} (#{{ employee.employee_id }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-3">
+          <div class="col-7">
+            <label class="form-label" for="attendance_date">Date</label>
+            <input class="form-control" type="date" id="attendance_date" name="attendance_date" value="{{ today_iso }}" max="{{ today_iso }}" required>
+          </div>
+          <div class="col-5">
+            <label class="form-label" for="attendance_status">Status</label>
+            <select class="form-select" id="attendance_status" name="attendance_status" required>
+              {% for option in ['Present', 'Late', 'Half Day', 'Absent', 'Leave'] %}
+              <option value="{{ option }}">{{ option }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="check_in">Check in</label>
+            <input class="form-control" type="time" id="check_in" name="check_in">
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="check_out">Check out</label>
+            <input class="form-control" type="time" id="check_out" name="check_out">
+          </div>
+        </div>
+        <div class="form-text mt-2">Check-in is required for Present, Late and Half Day. Absent and Leave ignore the times.</div>
+        <div class="form-actions">
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-calendar-plus"></i> Record attendance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="stat-grid mb-4">
+      <div class="stat-card">
+        <span class="stat-icon blue"><i class="bi bi-journal-check"></i></span>
+        <div><p class="stat-label">Records shown</p><h3>{{ summary.total_records }}</h3><span class="stat-foot">Filtered view</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon green"><i class="bi bi-check2-circle"></i></span>
+        <div><p class="stat-label">Present</p><h3>{{ summary.present | int }}</h3><span class="stat-foot">On time</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon amber"><i class="bi bi-clock"></i></span>
+        <div><p class="stat-label">Late</p><h3>{{ summary.late | int }}</h3><span class="stat-foot">After start time</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon violet"><i class="bi bi-x-circle"></i></span>
+        <div><p class="stat-label">Absent</p><h3>{{ summary.absent | int }}</h3><span class="stat-foot">Filtered records</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>Filter history</h3><p>Filter by date, department or status</p></div>
+      </div>
+      <form method="get" action="{{ url_for('attendance') }}" class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label" for="date">Date</label>
+          <input class="form-control" type="date" id="date" name="date" value="{{ selected_date }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="department">Department</label>
+          <select class="form-select" id="department" name="department">
+            <option value="">All departments</option>
+            {% for dept in departments %}
+            <option value="{{ dept.department_id }}" {% if selected_department == dept.department_id %}selected{% endif %}>{{ dept.department_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">Any status</option>
+            {% for option in ['Present', 'Late', 'Half Day', 'Absent', 'Leave'] %}
+            <option value="{{ option }}" {% if selected_status == option %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button class="btn btn-primary flex-grow-1" type="submit"><i class="bi bi-funnel"></i></button>
+          <a class="btn btn-light" href="{{ url_for('attendance') }}" title="Clear filters"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="panel mt-4">
+  <div class="panel-head">
+    <div><h3>Attendance records</h3><p>Latest 50 matching records</p></div>
+    <span class="panel-badge">INNER JOIN</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean align-middle">
+      <thead>
+        <tr><th>Employee</th><th>Department</th><th>Date</th><th>Check in</th><th>Check out</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for record in records %}
+        <tr>
+          <td>
+            <div class="person">
+              <span class="avatar sm">{{ record.first_name | initials(record.last_name) }}</span>
+              <div><strong>{{ record.first_name }} {{ record.last_name }}</strong><small>#{{ record.employee_id }}</small></div>
+            </div>
+          </td>
+          <td class="text-muted">{{ record.department_name }}</td>
+          <td>{{ record.attendance_date | nice_date }}</td>
+          <td>{{ record.check_in or '—' }}</td>
+          <td>{{ record.check_out or '—' }}</td>
+          <td>
+            <span class="status-badge {% if record.attendance_status == 'Present' %}success{% elif record.attendance_status in ['Late', 'Half Day'] %}warning{% elif record.attendance_status == 'Absent' %}danger{% else %}muted{% endif %}">{{ record.attendance_status }}</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state"><i class="bi bi-calendar-x"></i><h4>No attendance records</h4><p>Change the filters or record attendance for an employee.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel mt-4">
+  <div class="panel-head">
+    <div><h3>Attendance percentage</h3><p>Present and late days divided by total recorded days</p></div>
+    <span class="panel-badge">VIEW</span>
+  </div>
+  <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+    <table class="table table-clean align-middle">
+      <thead>
+        <tr><th>Employee</th><th class="text-center">Recorded</th><th class="text-center">Present</th><th class="text-center">Late</th><th class="text-center">Absent</th><th style="min-width: 190px;">Attendance</th></tr>
+      </thead>
+      <tbody>
+        {% for row in percentages %}
+        {% set pct = row.attendance_percentage or 0 %}
+        <tr>
+          <td>
+            <div class="person">
+              <span class="avatar sm">{{ row.full_name[:1] }}</span>
+              <div><strong>{{ row.full_name }}</strong><small>Employee #{{ row.employee_id }}</small></div>
+            </div>
+          </td>
+          <td class="text-center">{{ row.total_records }}</td>
+          <td class="text-center">{{ row.present_days }}</td>
+          <td class="text-center">{{ row.late_days }}</td>
+          <td class="text-center">{{ row.absent_days }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="progress progress-thin flex-grow-1 {% if pct < 75 %}critical{% elif pct < 85 %}low{% endif %}">
+                <div class="progress-bar" role="progressbar" style="width: {{ pct }}%" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+              </div>
+              <small class="fw-semibold">{{ pct }}%</small>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state"><i class="bi bi-bar-chart"></i><h4>No attendance data</h4><p>Record attendance to calculate percentages.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

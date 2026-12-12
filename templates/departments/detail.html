@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Team details and salary expenditure{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h2>{{ department.department_name }}</h2>
+    <p><i class="bi bi-geo-alt me-1"></i>{{ department.location }}</p>
+  </div>
+  <div class="section-actions">
+    <a class="btn btn-light" href="{{ url_for('departments') }}"><i class="bi bi-arrow-left"></i> Back</a>
+    <a class="btn btn-primary" href="{{ url_for('department_edit', department_id=department.department_id) }}"><i class="bi bi-pencil-square"></i> Edit department</a>
+  </div>
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat-card">
+    <span class="stat-icon blue"><i class="bi bi-people-fill"></i></span>
+    <div><p class="stat-label">Employees</p><h3>{{ stats.employee_count }}</h3><span class="stat-foot">In this department</span></div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon green"><i class="bi bi-cash-stack"></i></span>
+    <div><p class="stat-label">Monthly expenditure</p><h3>{{ stats.total_salary | inr }}</h3><span class="stat-foot">Salary total</span></div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon cyan"><i class="bi bi-calculator"></i></span>
+    <div><p class="stat-label">Average salary</p><h3>{{ stats.average_salary | inr }}</h3><span class="stat-foot">Per employee</span></div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon violet"><i class="bi bi-award"></i></span>
+    <div><p class="stat-label">Highest salary</p><h3>{{ stats.highest_salary | inr }}</h3><span class="stat-foot">Top package</span></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div><h3>Team members</h3><p>Ordered by salary, highest first</p></div>
+    <span class="panel-badge">INNER JOIN</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-clean align-middle">
+      <thead>
+        <tr><th>Employee</th><th>Designation</th><th>Joined</th><th class="text-end">Salary</th><th>Status</th><th class="text-end">Action</th></tr>
+      </thead>
+      <tbody>
+        {% for member in members %}
+        <tr>
+          <td>
+            <div class="person">
+              <span class="avatar">{{ member.first_name | initials(member.last_name) }}</span>
+              <div><strong>{{ member.first_name }} {{ member.last_name }}</strong><small>{{ member.email }}</small></div>
+            </div>
+          </td>
+          <td class="text-muted">{{ member.designation }}</td>
+          <td>{{ member.hire_date | nice_date }}</td>
+          <td class="text-end salary">{{ member.salary | inr }}</td>
+          <td><span class="status-badge {% if member.employment_status == 'Active' %}success{% elif member.employment_status == 'On Leave' %}warning{% else %}muted{% endif %}">{{ member.employment_status }}</span></td>
+          <td class="text-end"><a class="btn btn-sm btn-icon" href="{{ url_for('employee_edit', employee_id=member.employee_id) }}"><i class="bi bi-pencil-square"></i></a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state"><i class="bi bi-people"></i><h4>No employees yet</h4><p>Add an employee and choose this department.</p><a class="btn btn-primary btn-sm" href="{{ url_for('employee_add') }}">Add employee</a></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

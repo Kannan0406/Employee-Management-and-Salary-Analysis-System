@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h2>Salary overview</h2>
+    <p>Live totals from the MySQL database.</p>
+  </div>
+  <div class="section-actions">
+    <a class="btn btn-primary" href="{{ url_for('employee_add') }}"><i class="bi bi-plus-lg"></i> Add employee</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('reports') }}"><i class="bi bi-download"></i> Reports</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-icon blue"><i class="bi bi-people-fill"></i></span>
+    <div>
+      <p class="stat-label">Total employees</p>
+      <h3>{{ stats.total_employees }}</h3>
+      <span class="stat-foot">{{ stats.active_employees | int }} active</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon indigo"><i class="bi bi-building-fill"></i></span>
+    <div>
+      <p class="stat-label">Departments</p>
+      <h3>{{ department_count }}</h3>
+      <span class="stat-foot">Six core teams</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon green"><i class="bi bi-person-check-fill"></i></span>
+    <div>
+      <p class="stat-label">Active employees</p>
+      <h3>{{ stats.active_employees | int }}</h3>
+      <span class="stat-foot">Current status</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon cyan"><i class="bi bi-calculator-fill"></i></span>
+    <div>
+      <p class="stat-label">Average salary</p>
+      <h3>{{ stats.average_salary | inr }}</h3>
+      <span class="stat-foot">Per employee / month</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon violet"><i class="bi bi-arrow-up-circle-fill"></i></span>
+    <div>
+      <p class="stat-label">Highest salary</p>
+      <h3>{{ stats.highest_salary | inr }}</h3>
+      <span class="stat-foot">Top package</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon amber"><i class="bi bi-arrow-down-circle-fill"></i></span>
+    <div>
+      <p class="stat-label">Lowest salary</p>
+      <h3>{{ stats.lowest_salary | inr }}</h3>
+      <span class="stat-foot">Entry level</span>
+    </div>
+  </div>
+  <div class="stat-card highlight">
+    <span class="stat-icon white"><i class="bi bi-wallet2"></i></span>
+    <div>
+      <p class="stat-label">Monthly payroll</p>
+      <h3>{{ stats.total_payroll | inr }}</h3>
+      <span class="stat-foot">Excludes inactive staff</span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-5">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div>
+          <h3>Team distribution</h3>
+          <p>Employees per department</p>
+        </div>
+        <span class="panel-badge">GROUP BY</span>
+      </div>
+      <div class="chart-wrap chart-sm">
+        <canvas id="deptEmployeesChart" aria-label="Employees per department chart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div>
+          <h3>Department salary bill</h3>
+          <p>Total monthly salary by department</p>
+        </div>
+        <span class="panel-badge">SUM + JOIN</span>
+      </div>
+      <div class="chart-wrap chart-sm">
+        <canvas id="deptSalaryChart" aria-label="Department salary chart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-xl-7">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Recent hires</h3>
+          <p>Newest employees in the company</p>
+        </div>
+        <a class="panel-link" href="{{ url_for('employees', sort='hire_date') }}">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-clean align-middle">
+          <thead>
+            <tr><th>Employee</th><th>Department</th><th>Designation</th><th class="text-end">Joined</th></tr>
+          </thead>
+          <tbody>
+            {% for employee in recent_hires %}
+            <tr>
+              <td>
+                <div class="person">
+                  <span class="avatar">{{ employee.first_name | initials(employee.last_name) }}</span>
+                  <div>
+                    <strong>{{ employee.first_name }} {{ employee.last_name }}</strong>
+                    <small>#{{ employee.employee_id }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>{{ employee.department_name }}</td>
+              <td class="text-muted">{{ employee.designation }}</td>
+              <td class="text-end">{{ employee.hire_date | nice_date }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-cell">No employees yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div>
+          <h3>Latest salary changes</h3>
+          <p>Recorded by the database trigger</p>
+        </div>
+        <span class="panel-badge">TRIGGER</span>
+      </div>
+      <div class="change-list">
+        {% for change in recent_changes %}
+        <div class="change-item">
+          <span class="avatar sm">{{ change.first_name | initials(change.last_name) }}</span>
+          <div class="change-main">
+            <strong>{{ change.first_name }} {{ change.last_name }}</strong>
+            <div class="change-values">
+              <span>{{ change.previous_salary | inr }}</span>
+              <i class="bi bi-arrow-right"></i>
+              <span class="text-success">{{ change.updated_salary | inr }}</span>
+            </div>
+          </div>
+          <small class="text-muted">{{ change.effective_date | nice_date }}</small>
+        </div>
+        {% else %}
+        <div class="empty-cell">No salary changes recorded yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const deptLabels = {{ departments | map(attribute='department_name') | list | tojson }};
+  const deptCounts = {{ departments | map(attribute='employee_count') | list | tojson }};
+  const deptSalaries = {{ departments | map(attribute='total_salary') | map('float') | list | tojson }};
+
+  const doughnut = document.getElementById('deptEmployeesChart');
+  if (doughnut) {
+    new Chart(doughnut, {
+      type: 'doughnut',
+      data: {
+        labels: deptLabels,
+        datasets: [{
+          data: deptCounts,
+          backgroundColor: ['#2563eb', '#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444'],
+          borderWidth: 3,
+          borderColor: '#ffffff',
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '64%',
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } }
+        }
+      }
+    });
+  }
+
+  const bar = document.getElementById('deptSalaryChart');
+  if (bar) {
+    new Chart(bar, {
+      type: 'bar',
+      data: {
+        labels: deptLabels,
+        datasets: [{
+          label: 'Monthly salary cost',
+          data: deptSalaries,
+          backgroundColor: '#2563eb',
+          borderRadius: 8,
+          maxBarThickness: 46
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: '#eef2f7' },
+            ticks: { callback: (value) => '₹' + (value / 1000) + 'k' }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}
